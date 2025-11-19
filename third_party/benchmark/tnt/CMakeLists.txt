@@ -26,12 +26,6 @@ foreach(item ${BENCHMARK_MAIN})
   list(REMOVE_ITEM SOURCE_FILES "${item}")
 endforeach()
 
-if (NOT MSVC)
-  add_definitions(
-          -Wno-deprecated-declarations
-  )
-endif()
-
 include_directories(
         ${PUBLIC_HDR_DIR}
         ${PRIVATE_HDR_DIR})
@@ -39,10 +33,28 @@ include_directories(
 # we're building a library
 add_library(${TARGET} STATIC ${SRCS})
 
+set_target_properties(${TARGET} PROPERTIES CXX_STANDARD 17)
+set_target_properties(${TARGET} PROPERTIES CXX_STANDARD_REQUIRED YES)
+set_target_properties(${TARGET} PROPERTIES CXX_EXTENSIONS OFF)
+
+target_compile_definitions(${TARGET} PRIVATE BENCHMARK_STATIC_DEFINE)
+
+if (NOT MSVC)
+    target_compile_options(${TARGET} PRIVATE
+            -Wno-deprecated-declarations
+            -Wno-unused-variable)
+endif()
+
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+target_link_libraries(${TARGET} PRIVATE Threads::Threads)
+
 if (LINUX)
-  set(THREADS_PREFER_PTHREAD_FLAG ON)
-  find_package(Threads REQUIRED)
-  target_link_libraries(${TARGET} Threads::Threads)
+  target_link_libraries(${TARGET} PRIVATE rt)
+endif()
+
+if (WIN32)
+    target_link_libraries(${TARGET} PRIVATE shlwapi)
 endif()
 
 # specify where the public headers of this library are
